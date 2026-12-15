@@ -240,11 +240,12 @@ export function createTracker<Session>(
   }
 
   function confirmRadioBoundary(): void {
-    if (pendingRadioBoundary === undefined || destination.session() === null)
-      return;
+    if (pendingRadioBoundary === undefined) return;
+    const session = destination.session();
+    if (session === null) return;
     const outgoing = pendingRadioBoundary;
     pendingRadioBoundary = undefined;
-    if (outgoing && outgoing.session === destination.session()) {
+    if (outgoing && outgoing.session === session) {
       const entry: PendingScrobble = {
         artist: outgoing.artist,
         track: outgoing.track,

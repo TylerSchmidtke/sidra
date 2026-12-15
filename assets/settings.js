@@ -24,9 +24,7 @@
     byId('error').hidden = false;
   }
 
-  function render(next) {
-    if (closed) return;
-    const focusedId = document.activeElement?.id;
+  function renderListenBrainz(next, focusedId) {
     const lb = next.listenbrainz;
     if (!state || state.listenbrainz.connected !== lb.connected) {
       byId('listenbrainzServer').value = lb.server;
@@ -34,11 +32,21 @@
     }
     byId('listenbrainzEnabled').disabled = !lb.username;
     byId('listenbrainzEnabled').checked = lb.enabled;
-    byId('listenbrainzFields').hidden = lb.connected || lb.busy;
-    byId('listenbrainzDisconnect').hidden = !lb.connected && !lb.busy;
+    const showFields = !lb.connected && !lb.busy;
+    byId('listenbrainzFields').hidden = !showFields;
+    byId('listenbrainzDisconnect').hidden = showFields;
     byId('listenbrainzStatus').textContent = lb.busy ? next.labels.loading
+      : lb.failureStage === 'save' ? next.labels.settingsError
       : lb.failed ? next.labels.listenbrainzFailed + ' (' + lb.failureStage + ')'
       : lb.connected ? lb.username + ' — ' + lb.server : '';
+    if (focusedId === 'listenbrainzConnect' && !showFields) byId('listenbrainzDisconnect').focus();
+    if (focusedId === 'listenbrainzDisconnect' && showFields) byId('listenbrainzToken').focus();
+  }
+
+  function render(next) {
+    if (closed) return;
+    const focusedId = document.activeElement?.id;
+    renderListenBrainz(next, focusedId);
     state = next;
     document.documentElement.lang = state.lang;
     document.documentElement.dataset.theme = state.theme;

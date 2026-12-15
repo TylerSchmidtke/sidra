@@ -1,11 +1,13 @@
 import { net, safeStorage } from "electron";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getListenBrainzAccount, setListenBrainzAccount } from "../src/config";
+import * as config from "../src/config";
+import { restorePlatform, setPlatform } from "./mocks/platform";
 import * as lb from "../src/integrations/listenbrainz";
 import { PlaybackState } from "../src/player";
 import { FakePlayer } from "./mocks/player";
 import { quit } from "./mocks/appLifecycle";
 
+const { getListenBrainzAccount, setListenBrainzAccount } = config;
 const fetch = vi.mocked(net.fetch);
 const server = "https://scrobble.example.org";
 const song = {
@@ -55,6 +57,8 @@ beforeEach(() => {
 
 afterEach(() => {
   quit();
+  restorePlatform();
+  vi.restoreAllMocks();
   vi.useRealTimers();
 });
 
@@ -64,6 +68,8 @@ describe("ListenBrainz", () => {
     for (const url of [
       "http://example.org",
       "https://u:p@example.org",
+      "https:///example.org",
+      "https://example.org/\u0000",
       "https://a?x=y",
       "https://a#x",
       "file:///tmp",
@@ -74,7 +80,12 @@ describe("ListenBrainz", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it.each([{ valid: false }, { valid: true }, { valid: true, user_name: "" }])(
+  it.each([
+    { valid: false },
+    { valid: true },
+    { valid: true, user_name: "" },
+    { valid: true, user_name: "echo: test-key" },
+  ])(
     "rejects a 200 without a validated identity: %j",
     async (body) => {
       fetch.mockResolvedValueOnce(Response.json(body));
@@ -95,6 +106,41 @@ describe("ListenBrainz", () => {
     expect(lb.state()).toMatchObject({ failed: true, failureStage: "keyring" });
   });
 
+  it("refuses Linux fallback ciphertext even when a keyring was selected", async () => {
+    setPlatform("linux");
+    const fallback = Buffer.from("v10example");
+    vi.mocked(safeStorage.encryptStringAsync).mockResolvedValueOnce(fallback);
+    fetch.mockResolvedValueOnce(Response.json({ valid: true, user_name: "listener" }));
+    lb.connect(server, "test-key");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getListenBrainzAccount()).toBeNull();
+    expect(lb.state()).toMatchObject({ failed: true, enabled: false });
+
+    quit();
+    setListenBrainzAccount({ credentials: fallback.toString("base64"), enabled: true, pending: [] });
+    start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(safeStorage.decryptStringAsync).not.toHaveBeenCalled();
+    expect(lb.state()).toMatchObject({ connected: true, enabled: false, failed: true });
+  });
+
+  it("cannot save a cancelled connection after a newer one succeeds", async () => {
+    let finish!: (data: Buffer) => void;
+    vi.mocked(safeStorage.encryptStringAsync).mockImplementationOnce(
+      () => new Promise((resolve) => { finish = resolve; }),
+    );
+    fetch.mockResolvedValueOnce(Response.json({ valid: true, user_name: "first" }));
+    lb.connect(server, "first-token");
+    await vi.advanceTimersByTimeAsync(0);
+    lb.disconnect();
+    await connect("https://api.listenbrainz.org");
+    const saved = getListenBrainzAccount();
+    finish(Buffer.from("cancelled"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getListenBrainzAccount()).toEqual(saved);
+    expect(lb.state().username).toBe("listener");
+  });
+
   it("validates a custom base path and submits now-playing and one qualified listen", async () => {
     await connect(server + "/lb/");
     expect(JSON.stringify(lb.state())).not.toContain("test-key");
@@ -102,6 +148,7 @@ describe("ListenBrainz", () => {
     expect(fetch).toHaveBeenCalledWith(
       server + "/lb/1/validate-token",
       expect.objectContaining({
+        cache: "no-store",
         redirect: "error",
         credentials: "omit",
         headers: expect.objectContaining({ Authorization: "Token test-key" }),
@@ -126,7 +173,35 @@ describe("ListenBrainz", () => {
     expect(getListenBrainzAccount()?.pending).toEqual([]);
   });
 
-  it("submits a radio song only after its clean boundary is confirmed", async () => {
+  it("counts opt-in time independently while Last.fm tracks the same song", async () => {
+    const endpoint = "https://example.org/lastfm";
+    config.setLastfmApiUrl(endpoint);
+    config.setLastfmEnabled(true);
+    try {
+      const lastfm = await import("../src/integrations/lastfm");
+      lastfm.init({ player, getMainWindow: () => null });
+      player.emitNowPlaying(song);
+      player.emitPlaybackState(PlaybackState.Playing);
+      await vi.advanceTimersByTimeAsync(15000);
+      await connect();
+      player.setPositionUs(30000000);
+      await vi.advanceTimersByTimeAsync(15000);
+      const calls = fetch.mock.calls.filter(([url]) => url === endpoint);
+      expect(calls.map(([, init]) => new URLSearchParams(String(init?.body)).get("method")))
+        .toEqual(["track.updateNowPlaying", "track.scrobble"]);
+      expect(JSON.stringify(calls)).not.toContain("test-key");
+      fetch.mockClear();
+      lastfm.disconnect();
+      player.setPositionUs(45000000);
+      await vi.advanceTimersByTimeAsync(15000);
+      expect(submissions().map((body) => body.listen_type)).toEqual(["single"]);
+    } finally {
+      config.setLastfmEnabled(false);
+      config.setLastfmApiUrl(null);
+    }
+  });
+
+  it.each([false, true])("confirms a clean radio boundary once (toggle off and on: %s)", async (toggle) => {
     await connect();
     player.emitNowPlaying({
       name: "Station",
@@ -157,6 +232,11 @@ describe("ListenBrainz", () => {
     expect(
       submissions().every((body) => body.listen_type === "playing_now"),
     ).toBe(true);
+    if (toggle) {
+      lb.setEnabled(false);
+      advance();
+      lb.setEnabled(true);
+    }
     advance();
     await vi.advanceTimersByTimeAsync(0);
     const singles = submissions().filter(
@@ -206,6 +286,20 @@ describe("ListenBrainz", () => {
       singles.map((body) => body.payload[0].track_metadata.track_name),
     ).toEqual(["First", "Second"]);
     expect(getListenBrainzAccount()?.pending).toEqual([]);
+  });
+
+  it("stops sending and allows another disconnect if removing the account fails", async () => {
+    await connect();
+    vi.spyOn(config, "setListenBrainzAccount").mockImplementationOnce(() => {
+      throw new Error("disk full");
+    });
+    lb.disconnect();
+    expect(lb.state()).toMatchObject({ failed: true, connected: true, enabled: false });
+    fetch.mockClear();
+    await play();
+    expect(fetch).not.toHaveBeenCalled();
+    lb.disconnect();
+    expect(getListenBrainzAccount()).toBeNull();
   });
 
   it("stops on revoked credentials, retaining the queue only until disconnect", async () => {

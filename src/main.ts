@@ -837,7 +837,6 @@ function setupContentHandlers(
             () => initDiscordPresence({ player, getMainWindow: () => win }),
           ],
           ["lastfm", () => initLastfm({ player, getMainWindow: () => win })],
-          ["listenbrainz", () => initListenBrainz({ player, getMainWindow: () => win })],
           ["dock", () => initDock({ player, getMainWindow: () => win })],
           [
             "windowsTaskbar",
@@ -963,6 +962,12 @@ if (gotLock) {
         },
       });
       app.on("will-quit", teardownSettingsActions);
+      // Settings is available even if the first page never loads. Restore the
+      // saved account before a Connect action could replace it and its queue.
+      runSteps(
+        [["listenbrainz", () => initListenBrainz({ player, getMainWindow: () => win })]],
+        () => mainLog.warn("ListenBrainz initialisation failed"),
+      );
       initSettingsWindow(win);
       setThemeChangedCallback(() => {
         if (appTray) rebuildTrayMenu(appTray);

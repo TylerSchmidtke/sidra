@@ -22,7 +22,6 @@ let account: ListenBrainzAccount | null = null;
 let credentials: Credentials | null = null;
 let controller = new AbortController();
 let busy = false;
-let failed = false;
 let failureStage = "";
 let draining: AbortSignal | undefined;
 let changed: (() => void) | null = null;
@@ -36,8 +35,8 @@ export function state() {
     connected: !!account,
     enabled: !!credentials && !!account?.enabled,
     busy,
-    failed,
-    failureStage: failed ? failureStage : "",
+    failed: !!failureStage,
+    failureStage,
     server: credentials?.server ?? DEFAULT_SERVER,
     username: credentials?.username ?? "",
   };
@@ -47,17 +46,26 @@ export function validConnection(server: unknown, token: unknown): boolean {
   if (
     typeof server !== "string" ||
     server.length > 2048 ||
-    !/^https:\/\//i.test(server) ||
-    /[?#\\\s]/.test(server)
+    !/^https:\/\/[^/]/i.test(server) ||
+    /[?#\\\s\p{Cc}]/u.test(server)
   )
     return false;
   if (typeof token !== "string" || !/^[!-~]{1,4096}$/.test(token)) return false;
   try {
     const url = new URL(server);
-    return !url.username && !url.password;
+    // The canonical URL must pass the same length check on the next launch.
+    return (
+      !url.username && !url.password &&
+      url.href.replace(/\/+$/, "").length <= 2048
+    );
   } catch {
     return false;
   }
+}
+
+function validUsername(name: unknown, token: string): name is string {
+  return typeof name === "string" && name.length <= 256 &&
+    !!name.trim() && !name.includes(token);
 }
 
 async function request(
@@ -74,12 +82,20 @@ async function request(
         Authorization: `Token ${token}`,
         "Content-Type": "application/json",
       },
+      cache: "no-store",
       redirect: "error",
       credentials: "omit",
       body,
       signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     },
   );
+}
+
+// The selected Linux backend is not necessarily the provider that encrypted
+// this value. Chromium's async POSIX fallback uses a fixed key and the v10 tag.
+function checkStorageProvider(data: Buffer): void {
+  if (process.platform === "linux" && data.toString("utf8", 0, 3) === "v10")
+    throw new Error("Secure storage unavailable");
 }
 
 // Keep the URL inside the encrypted value: editing config must never redirect a saved token.
@@ -90,7 +106,7 @@ async function authenticate(
   token: string,
 ): Promise<void> {
   busy = true;
-  failed = false;
+  failureStage = "";
   let stage = "keyring";
   try {
     if (
@@ -105,14 +121,14 @@ async function authenticate(
     if (signal.aborted) return;
     let identity: Credentials;
     if (saved) {
+      const encrypted = Buffer.from(saved.credentials, "base64");
+      checkStorageProvider(encrypted);
       stage = "decrypt";
-      const decrypted = await safeStorage.decryptStringAsync(
-        Buffer.from(saved.credentials, "base64"),
-      );
+      const decrypted = await safeStorage.decryptStringAsync(encrypted);
       identity = JSON.parse(decrypted.result);
       if (
         !validConnection(identity.server, identity.token) ||
-        typeof identity.username !== "string"
+        !validUsername(identity.username, identity.token)
       )
         throw new Error();
     } else {
@@ -127,13 +143,7 @@ async function authenticate(
       const result: { valid?: unknown; user_name?: unknown } =
         await response.json();
       stage = result?.valid === false ? "invalid-token" : "invalid-response";
-      if (
-        result?.valid !== true ||
-        typeof result.user_name !== "string" ||
-        !result.user_name.trim() ||
-        result.user_name.includes(token) ||
-        result.user_name.length > 256
-      )
+      if (result?.valid !== true || !validUsername(result.user_name, token))
         throw new Error();
       identity = { server, token, username: result.user_name };
       stage = "encrypt";
@@ -141,6 +151,8 @@ async function authenticate(
         JSON.stringify(identity),
       );
       if (signal.aborted) return;
+      stage = "keyring";
+      checkStorageProvider(encrypted);
       const next = {
         credentials: encrypted.toString("base64"),
         enabled: true,
@@ -155,7 +167,6 @@ async function authenticate(
     if (account?.enabled) tracker?.enable();
   } catch {
     if (!signal.aborted) {
-      failed = true;
       failureStage = stage;
       // Never log the token, URL, response body or exception.
       logger.warn("event=authentication status=failed stage=" + stage.replace(" ", "-"));
@@ -179,25 +190,37 @@ function cancelRequests(): void {
   busy = false;
 }
 
+// Stop sending even on a failed write. Keep a failed deletion visible so the
+// user can retry it instead of appearing disconnected until the next launch.
+function savePreference(next: ListenBrainzAccount | null): boolean {
+  try {
+    setListenBrainzAccount(next);
+    account = next;
+    failureStage = "";
+    return true;
+  } catch {
+    if (account) account = { ...account, enabled: false };
+    failureStage = "save";
+    logger.warn("event=account status=write-failed");
+    return false;
+  }
+}
+
 export function setEnabled(enabled: boolean): void {
   if (!account || !credentials || enabled === account.enabled) return;
-  const next = { ...account, enabled };
-  setListenBrainzAccount(next);
-  account = next;
-  failed = false;
-  if (enabled) tracker?.enable();
-  else {
+  if (!enabled) {
     cancelRequests();
     tracker?.disable();
   }
+  if (savePreference({ ...account, enabled }) && enabled) tracker?.enable();
 }
 
 export function disconnect(): void {
   cancelRequests();
   tracker?.disconnect();
-  credentials = account = null;
-  failed = false;
-  setListenBrainzAccount(null);
+  credentials = null;
+  failureStage = "";
+  if (account) savePreference(null);
 }
 
 async function send(
@@ -237,8 +260,7 @@ async function send(
     if (signal.aborted) return "retry";
     if (response.status === 401 || response.status === 403) {
       setEnabled(false);
-      failureStage = "HTTP " + response.status;
-      failed = true;
+      failureStage ||= "HTTP " + response.status;
       changed?.();
       return "retry";
     }
@@ -287,27 +309,28 @@ async function drain(signal: AbortSignal): Promise<void> {
 
 export function init(ctx: IntegrationContext): void {
   tracker = createTracker(ctx, {
-    session: () => (credentials && account?.enabled ? controller.signal : null),
-    nowPlaying(track, signal) {
+    // A toggle cancels requests, not the account's unconfirmed radio boundary.
+    session: () => (account?.enabled ? credentials : null),
+    nowPlaying(track) {
+      const { signal } = controller;
       void send(track, signal).then((result) => {
         if (result === "ok") void drain(signal);
       });
     },
-    submit(entry, signal) {
+    submit(entry) {
       if (!account?.enabled) return;
       account.pending = [...account.pending, entry].slice(-50);
       saveQueue();
-      void drain(signal);
+      void drain(controller.signal);
     },
   });
-  if (!busy && !credentials) {
-    account = getListenBrainzAccount();
-    if (account) void authenticate(controller.signal, account, "", "");
-  }
   app.on("will-quit", () => {
     cancelRequests();
+    failureStage = "";
     credentials = account = null;
     tracker = undefined;
     changed = null;
   });
+  account = getListenBrainzAccount();
+  if (account) void authenticate(controller.signal, account, "", "");
 }

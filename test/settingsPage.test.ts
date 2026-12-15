@@ -103,6 +103,23 @@ describe('settings page', () => {
     expect(h.element('listenbrainzEnabled').checked).toBe(true);
   });
 
+  it('moves focus when connecting and keeps a failed disconnect available to retry', async () => {
+    const state = fixture();
+    const h = harness(state);
+    await settle();
+    h.document.activeElement = h.element('listenbrainzConnect');
+    h.push({ ...state, listenbrainz: { ...state.listenbrainz, busy: true } });
+    const disconnect = h.element('listenbrainzDisconnect');
+    expect(disconnect.focus).toHaveBeenCalled();
+    h.document.activeElement = disconnect;
+    h.push({ ...state, listenbrainz: { ...state.listenbrainz, connected: true, failed: true, failureStage: 'save' } });
+    expect(h.element('listenbrainzStatus').textContent).toBe(state.labels.settingsError);
+    expect(disconnect.hidden).toBe(false);
+    expect(h.element('listenbrainzEnabled').disabled).toBe(true);
+    h.push(state);
+    expect(h.element('listenbrainzToken').focus).toHaveBeenCalled();
+  });
+
   it('shows the custom toggle without account or browser authentication controls', async () => {
     const state = fixture();
     state.lastfm.customEndpoint = true;

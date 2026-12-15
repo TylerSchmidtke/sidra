@@ -606,6 +606,12 @@ function submitScrobble(
 }
 
 export function enable(): void {
+  if (!isConfigured()) {
+    lastfmLog.warn(
+      "enabled but no API credentials configured; scrobbling is inert",
+    );
+    return;
+  }
   tracker?.enable();
   lastfmLog.info("scrobbling enabled");
 }

@@ -34,6 +34,7 @@ import { showAboutWindow } from "./aboutWindow";
 import { getUpdateInfo } from "./update";
 import { quitAndInstall } from "./autoUpdate";
 import { isConfigured as isLastfmConfigured, isCustomEndpoint } from "./integrations/lastfm";
+import { state as getListenBrainzState } from "./integrations/listenbrainz";
 import { applySettingsAction, getSettingsState } from "./settings";
 import { downloadArtwork } from "./artwork";
 import { sendCommand } from "./commandBridge";
@@ -703,7 +704,7 @@ function buildContextMenu(tray: Tray): Menu {
     }
   }
 
-  const lb = getSettingsState().listenbrainz;
+  const lb = getListenBrainzState();
   const menuItems: Electron.MenuItemConstructorOptions[] = [
     ...showWindowItems,
     ...buildNowPlayingMenuItems(strings, isLinux),
@@ -720,7 +721,13 @@ function buildContextMenu(tray: Tray): Menu {
     ...(isLastfmConfigured() ? [buildLastfmSubmenu(ctx)] : []),
     ...(lb.username ? [buildToggleSubmenu(
       strings.listenbrainz, "record-vinyl", lb.enabled, "listenbrainzEnabled", ctx,
-      [{ label: strings.lastfmDisconnect, click: () => { applySettingsAction({ type: "listenbrainzDisconnect" }); } }],
+      [
+        { type: "separator" },
+        {
+          label: strings.lastfmDisconnect,
+          click: () => { applySettingsAction({ type: "listenbrainzDisconnect" }); },
+        },
+      ],
     )] : []),
     buildStyleSubmenu(ctx),
     buildZoomSubmenu(ctx),
