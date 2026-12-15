@@ -4,7 +4,7 @@ Last.fm and ListenBrainz are separate, opt-in integrations. You can use either o
 
 ## ListenBrainz and compatible servers
 
-Connecting sends your token to the HTTPS server you choose for validation. After validation Sidra sends now-playing updates and individual listens with the token, artist, track, album and duration when available, Sidra's name and version, and the playback start time for completed listens. The server may publish this information. For example, Rocksky can write listens to your AT Protocol repository.
+Connecting sends your token to the HTTPS server you choose for validation. After validation Sidra sends now-playing updates and individual listens with the token, artist, track, album and duration when available, Sidra's name and version, and the playback start time for completed listens. The server may publish this information.
 
 Sidra encrypts the token, server URL and account name together using Electron safeStorage. The enabled preference and up to 50 pending plays (metadata and timestamps, not credentials) are stored in plain text in `config.json`. A new play or successful now-playing update triggers another attempt after a temporary failure. Off stops submissions but keeps the account and queue. Disconnect removes both locally; revoke the key or remove published listens at the server. Its own privacy policy applies.
 

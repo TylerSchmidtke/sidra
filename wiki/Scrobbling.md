@@ -5,7 +5,7 @@ In **Settings → Integrations → ListenBrainz**, enter a server URL and the to
 | Service | Server URL | User token |
 | --- | --- | --- |
 | ListenBrainz | `https://api.listenbrainz.org` (default) | [ListenBrainz profile](https://listenbrainz.org/profile/) |
-| Rocksky | `https://audioscrobbler.rocksky.app` | API key from [API Applications](https://rocksky.app/apikeys), not the shared secret |
+| Compatible server | `https://scrobble.example.org` (example) | User token issued by that server |
 
 Use the base URL, without `/1`. Other HTTPS servers must support authenticated `GET /1/validate-token` with a username and `POST /1/submit-listens` for `playing_now` and `single`. Redirects are refused. Check the server before entering a token. Listening activity may be public.
 

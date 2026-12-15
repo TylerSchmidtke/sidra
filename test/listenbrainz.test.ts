@@ -7,7 +7,7 @@ import { FakePlayer } from "./mocks/player";
 import { quit } from "./mocks/appLifecycle";
 
 const fetch = vi.mocked(net.fetch);
-const server = "https://audioscrobbler.rocksky.app";
+const server = "https://scrobble.example.org";
 const song = {
   artistName: "Artist",
   name: "Song",
