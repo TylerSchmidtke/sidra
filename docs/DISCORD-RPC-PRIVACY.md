@@ -22,7 +22,7 @@ When the feature is active, Sidra passes the following to your local Discord cli
 
 This feature collects and stores nothing, and needs no account. Sidra sends the data above to the Discord client on your computer over a local socket, and nowhere else. Discord then shows your activity to other Discord users, so the data does leave your machine through Discord itself. Sidra has no server, no analytics, and no telemetry.
 
-Other Sidra features can send data off your machine once you switch them on. Last.fm scrobbling is opt-in and sends your listening to Last.fm; see [`LASTFM-PRIVACY.md`](LASTFM-PRIVACY.md).
+Other Sidra features can send data off your machine once you switch them on. Scrobbling is opt-in and sends listening data to the services you enable; see [scrobbling privacy](SCROBBLING-PRIVACY.md).
 
 ## Discord's privacy policy
 
