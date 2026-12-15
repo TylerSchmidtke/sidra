@@ -4,14 +4,14 @@ In **Settings → Integrations → ListenBrainz**, enter a server URL and the to
 
 | Service | Server URL | User token |
 | --- | --- | --- |
-| ListenBrainz | `https://api.listenbrainz.org` (default) | [ListenBrainz profile](https://listenbrainz.org/profile/) |
+| ListenBrainz | `https://api.listenbrainz.org` (default) | [ListenBrainz settings](https://listenbrainz.org/settings/) |
 | Compatible server | `https://scrobble.example.org` (example) | User token issued by that server |
 
 Use the base URL, without `/1`. Other HTTPS servers must support authenticated `GET /1/validate-token` with a username and `POST /1/submit-listens` for `playing_now` and `single`. Redirects are refused. Check the server before entering a token. Listening activity may be public.
 
 The playback thresholds and radio rules below apply. Use Settings or the tray to turn submissions off without losing the account. **Disconnect** clears the saved credentials and queued plays. Disconnect before changing servers. Last.fm and ListenBrainz work independently; avoid sending the same plays through a mirror as well.
 
-If connection fails, check the URL, token and system keyring. Sidra needs secure credential storage and will not use Linux's plain-text fallback. A server can accept a request but later skip an unmatched or duplicate recording. See [scrobbling privacy](../docs/SCROBBLING-PRIVACY.md).
+If connection fails, check the URL, token and system keyring. Sidra needs secure credential storage and will not use Linux's plain-text fallback. A server can accept a request but later skip an unmatched or duplicate recording. See [scrobbling privacy](https://github.com/wimpysworld/sidra/blob/main/docs/SCROBBLING-PRIVACY.md#listenbrainz-and-compatible-servers).
 
 ## Last.fm scrobbling
 
@@ -30,7 +30,7 @@ Connecting stores a Last.fm session key and your username in Sidra's configurati
 > [!IMPORTANT]
 > Last.fm session keys never expire, and the Last.fm API has no call to revoke one. **Disconnect** deletes Sidra's copy of the key, which stops this installation scrobbling, but only Last.fm can invalidate the key itself. Remove Sidra under [Applications in your Last.fm settings](https://www.last.fm/settings/applications) to do that. Sidra notices the revoked session on its next request, disconnects, and tells you.
 
-What Sidra sends is listed in [the scrobbling privacy policy](../docs/SCROBBLING-PRIVACY.md).
+What Sidra sends is listed in [the scrobbling privacy policy](https://github.com/wimpysworld/sidra/blob/main/docs/SCROBBLING-PRIVACY.md#what-is-shared-with-lastfm).
 
 ## Custom scrobble endpoint
 

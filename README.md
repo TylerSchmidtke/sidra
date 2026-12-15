@@ -196,7 +196,7 @@ Full guides and developer documentation live in the [Sidra wiki](https://github.
 
 - [Home and Controls](https://github.com/wimpysworld/sidra/wiki/Home) - configuration directory paths, keyboard shortcuts, and controller navigation
 - [Custom Themes](https://github.com/wimpysworld/sidra/wiki/Custom-Themes) - `custom-theme.json` setup, colour roles, and Noctalia integration
-- [Scrobbling](https://github.com/wimpysworld/sidra/wiki/Scrobbling) - Last.fm authentication, playback thresholds, radio scrobbling, and custom `multi-scrobbler` endpoints
+- [Scrobbling](https://github.com/wimpysworld/sidra/wiki/Scrobbling) - ListenBrainz and Last.fm setup, playback thresholds, radio scrobbling, and custom `multi-scrobbler` endpoints
 - [Development](https://github.com/wimpysworld/sidra/wiki/Development) - architecture overview, Nix development environment, Widevine VMP signing, and Last.fm API credentials
 
 See [`docs/SPECIFICATION.md`](docs/SPECIFICATION.md) for full technical detail: architecture, IPC event flow, MPRIS property checklist, platform media control implementation, and the complete feature inventory.
