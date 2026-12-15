@@ -19,9 +19,10 @@ h2 { margin: 0 0 10px; font-size: 13px; font-weight: 650; }
 section + section { margin-block-start: 24px; }
 .group { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .row { min-block-size: 58px; padding: 10px 16px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.row + .row, #lastfm { border-block-start: 1px solid var(--border); }
+.row + .row, #listenbrainz, #lastfm { border-block-start: 1px solid var(--border); }
 label { line-height: 1.4; }
-select, button { font: inherit; color: var(--systemPrimary, CanvasText); background: var(--playerLCDBGFill, Canvas); border: 1px solid var(--border); border-radius: 6px; min-block-size: 36px; padding: 6px 10px; }
+#listenbrainzFields input { display: block; inline-size: 100%; margin: 4px 0 10px; }
+select, button, #listenbrainzFields input { font: inherit; color: var(--systemPrimary, CanvasText); background: var(--playerLCDBGFill, Canvas); border: 1px solid var(--border); border-radius: 6px; min-block-size: 36px; padding: 6px 10px; }
 select { inline-size: 54%; max-inline-size: 290px; min-inline-size: 0; }
 button { cursor: pointer; max-inline-size: 100%; }
 button:hover { background: var(--surface); }
@@ -29,8 +30,8 @@ input[type="checkbox"] { accent-color: var(--keyColor, AccentColor); inline-size
 .toggle { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--keyColor, Highlight); outline-offset: 3px; }
 .lastfm-details { padding: 0 16px 16px; }
-#lastfm-status { margin: 0 0 12px; overflow-wrap: anywhere; unicode-bidi: plaintext; }
-#lastfm-status:empty { display: none; }
+#listenbrainzStatus, #lastfm-status { margin: 0 0 12px; overflow-wrap: anywhere; unicode-bidi: plaintext; }
+#listenbrainzStatus:empty, #lastfm-status:empty { display: none; }
 #error { border: 1px solid var(--border); border-inline-start: 3px solid Mark; padding: 12px; line-height: 1.5; }
 @media (max-width: 420px) {
   main { padding: 20px 16px 28px; }

@@ -16,7 +16,7 @@ import {
 
 const configLog = log.scope('config');
 
-/** A play held for later Last.fm submission, with a timestamp in Unix seconds. */
+/** A play held for later submission, with a timestamp in Unix seconds. */
 export interface PendingScrobble {
   artist: string;
   track: string;
@@ -26,7 +26,14 @@ export interface PendingScrobble {
   chosenByUser?: 0;
 }
 
+export interface ListenBrainzAccount {
+  credentials: string;
+  enabled: boolean;
+  pending: PendingScrobble[];
+}
+
 interface StoreSchema {
+  listenbrainz: ListenBrainzAccount | null;
   storefront: string;
   language: string | null;
   'notifications.enabled': boolean;
@@ -204,6 +211,21 @@ function isPendingScrobble(value: unknown): value is PendingScrobble {
       || (typeof entry.durationSec === 'number'
         && Number.isInteger(entry.durationSec) && entry.durationSec > 0))
     && (entry.chosenByUser === undefined || entry.chosenByUser === 0);
+}
+
+/** The encrypted credentials bind the token to its server. Replace the queue with the account. */
+export function getListenBrainzAccount(): ListenBrainzAccount | null {
+  const account = getConfigValue('listenbrainz', null);
+  if (!account || typeof account.credentials !== 'string') return null;
+  return {
+    credentials: account.credentials,
+    enabled: account.enabled === true,
+    pending: Array.isArray(account.pending) ? account.pending.filter(isPendingScrobble).slice(-50) : [],
+  };
+}
+
+export function setListenBrainzAccount(account: ListenBrainzAccount | null): void {
+  store.set('listenbrainz', account);
 }
 
 /** Read pending plays and discard malformed entries without logging listening history. */

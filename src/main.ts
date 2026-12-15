@@ -66,6 +66,7 @@ import {
 } from "./musicService";
 import { init as initNotifications } from "./integrations/notifications";
 import { init as initDiscordPresence } from "./integrations/discord-presence";
+import { init as initListenBrainz } from "./integrations/listenbrainz";
 import { init as initLastfm } from "./integrations/lastfm";
 import { init as initDock } from "./integrations/macos-dock";
 import { init as initWindowsTaskbar } from "./integrations/windows-taskbar";
@@ -507,7 +508,7 @@ function loadAssets(): Assets {
   };
 }
 
-function createMainWindow(ses: Electron.Session): {
+function createMainWindow(): {
   win: BrowserWindow;
   winReady: Promise<void>;
 } {
@@ -836,6 +837,7 @@ function setupContentHandlers(
             () => initDiscordPresence({ player, getMainWindow: () => win }),
           ],
           ["lastfm", () => initLastfm({ player, getMainWindow: () => win })],
+          ["listenbrainz", () => initListenBrainz({ player, getMainWindow: () => win })],
           ["dock", () => initDock({ player, getMainWindow: () => win })],
           [
             "windowsTaskbar",
@@ -923,7 +925,7 @@ if (gotLock) {
       // macOS omits open-url handling because Music.app handles itms:// natively.
 
       const assets = loadAssets();
-      const created = createMainWindow(ses);
+      const created = createMainWindow();
       win = created.win;
       const winReady = created.winReady;
       initCommandBridge((channel, ...args) => {

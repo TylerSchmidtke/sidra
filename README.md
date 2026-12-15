@@ -32,6 +32,7 @@ Sidra takes the opposite approach: wrap `music.apple.com` directly, stay out of 
 - 🎧 **Untouched audio** - Sidra adds no `AudioContext`, DSP, or resampling of its own (Chromium and the OS can still resample); lossless on macOS and Windows via [CastLabs EVS production VMP signing](https://castlabs.com/security/widevine-certification/), but [not on Linux](https://github.com/wimpysworld/sidra/wiki/Home#audio-quality)
 - 🎨 **Eight bundled themes** - Catppuccin, Dracula, Everforest, Gruvbox, Nord, Rosé Pine, Solarized, and Tokyo Night - plus a live-reloading [custom colour theme](https://github.com/wimpysworld/sidra/wiki/Custom-Themes)
 - 📊 **[Last.fm scrobbling](https://github.com/wimpysworld/sidra/wiki/Scrobbling)** - opt-in, with browser approval or a custom scrobble endpoint
+- 🎵 **[ListenBrainz scrobbling](wiki/Scrobbling.md#listenbrainz-and-compatible-servers)** - send plays directly to ListenBrainz, Rocksky or another compatible HTTPS server
 - 🎮 **Discord Rich Presence** - show what you are listening to, including Vesktop Flatpak on Linux
 - 🔔 **Desktop notifications** - tracks and radio songs with Play/Pause, Previous and Next controls where the platform supports notification actions
 - 🌍 **32 languages** - localised storefront and interface
@@ -66,7 +67,7 @@ Sidra takes the opposite approach: wrap `music.apple.com` directly, stay out of 
 
 Open **Settings** with the gear button beside Back, Forward and Reload.
 With the player focused, press <kbd>Ctrl</kbd>+<kbd>,</kbd> on Linux or Windows, or <kbd>Cmd</kbd>+<kbd>,</kbd> on macOS.
-The resizable window contains player, start page, style, zoom, close-to-tray, notification, Discord and Last.fm preferences.
+The resizable window contains player, start page, style, zoom, close-to-tray, notification, Discord, Last.fm and ListenBrainz preferences.
 Changes save immediately. The existing tray preferences remain available. [View Settings screenshot](assets/source/sidra-settings.png).
 
 Track notifications show artwork and let you select **Play/Pause**, **Previous** or **Next** without opening Sidra. Click the notification body to show the player.

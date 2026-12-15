@@ -27,6 +27,18 @@
   function render(next) {
     if (closed) return;
     const focusedId = document.activeElement?.id;
+    const lb = next.listenbrainz;
+    if (!state || state.listenbrainz.connected !== lb.connected) {
+      byId('listenbrainzServer').value = lb.server;
+      byId('listenbrainzToken').value = '';
+    }
+    byId('listenbrainzEnabled').disabled = !lb.username;
+    byId('listenbrainzEnabled').checked = lb.enabled;
+    byId('listenbrainzFields').hidden = lb.connected || lb.busy;
+    byId('listenbrainzDisconnect').hidden = !lb.connected && !lb.busy;
+    byId('listenbrainzStatus').textContent = lb.busy ? next.labels.loading
+      : lb.failed ? next.labels.listenbrainzFailed + ' (' + lb.failureStage + ')'
+      : lb.connected ? lb.username + ' — ' + lb.server : '';
     state = next;
     document.documentElement.lang = state.lang;
     document.documentElement.dataset.theme = state.theme;
@@ -97,7 +109,14 @@
   for (const key of toggles) {
     byId(key).addEventListener('change', () => apply({ type: key, value: byId(key).checked }));
   }
-  for (const key of ['lastfmConnect', 'lastfmDisconnect']) {
+  byId('listenbrainzConnect').addEventListener('click', () => {
+    const token = byId('listenbrainzToken').value.trim();
+    byId('listenbrainzToken').value = '';
+    apply({ type: 'listenbrainzConnect', server: byId('listenbrainzServer').value.trim(), token });
+  });
+  byId('listenbrainzEnabled').addEventListener('change', () =>
+    apply({ type: 'listenbrainzEnabled', value: byId('listenbrainzEnabled').checked }));
+  for (const key of ['lastfmConnect', 'lastfmDisconnect', 'listenbrainzDisconnect']) {
     byId(key).addEventListener('click', () => apply({ type: key }));
   }
   const unsubscribe = bridge.onState((next) => {

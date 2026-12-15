@@ -26,6 +26,7 @@ function playerConsumerFiles(): string[] {
   // idleRelease, wedgeDetector and tray need the same cleanup checks despite living outside integrations/.
   return [
     ...integrations,
+    path.join(INTEGRATIONS_DIR, "scrobbling.ts"),
     path.join(SRC_DIR, "idleRelease.ts"),
     path.join(SRC_DIR, "wedgeDetector.ts"),
     path.join(SRC_DIR, "tray.ts"),

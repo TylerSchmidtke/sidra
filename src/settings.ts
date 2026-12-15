@@ -17,6 +17,7 @@ import {
   enable as enableDiscord,
   disable as disableDiscord,
 } from "./integrations/discord-presence";
+import * as listenbrainz from "./integrations/listenbrainz";
 import * as lastfm from "./integrations/lastfm";
 
 /** Zoom levels that Settings accepts. */
@@ -33,10 +34,11 @@ export type SettingsAction =
   | { type: "theme"; value: ThemeName }
   | { type: "zoomFactor"; value: ZoomFactor }
   | {
-      type: "closeToTray" | "notifications" | "discord" | "lastfmEnabled";
+      type: "closeToTray" | "notifications" | "discord" | "lastfmEnabled" | "listenbrainzEnabled";
       value: boolean;
     }
-  | { type: "lastfmConnect" | "lastfmDisconnect" };
+  | { type: "listenbrainzConnect"; server: string; token: string }
+  | { type: "lastfmConnect" | "lastfmDisconnect" | "listenbrainzDisconnect" };
 
 /** A stored option value paired with its display label. */
 export interface SettingsOption<T> {
@@ -52,6 +54,7 @@ export interface SettingsState {
   closeToTray: boolean;
   notifications: boolean;
   discord: boolean;
+  listenbrainz: ReturnType<typeof listenbrainz.state>;
   lastfm: {
     available: boolean;
     customEndpoint: boolean;
@@ -89,17 +92,20 @@ interface SettingsRuntime {
 let runtime: SettingsRuntime | null = null;
 const listeners = new Set<(state: SettingsState) => void>();
 
-/** Connect application callbacks and Last.fm updates, returning their teardown function. */
+/** Connect application callbacks and scrobbler updates, returning their teardown function. */
 export function initSettingsActions(callbacks: SettingsRuntime): () => void {
   runtime = callbacks;
-  lastfm.setStateChangedCallback(() => {
+  const refresh = () => {
     callbacks.refreshTray();
     notifySettingsChanged();
-  });
+  };
+  lastfm.setStateChangedCallback(refresh);
+  listenbrainz.setStateChangedCallback(refresh);
   return () => {
     if (runtime !== callbacks) return;
     runtime = null;
     lastfm.setStateChangedCallback(null);
+    listenbrainz.setStateChangedCallback(null);
     listeners.clear();
   };
 }
@@ -153,6 +159,7 @@ export function getSettingsState(): SettingsState {
     closeToTray: config.getCloseToTrayEnabled(),
     notifications: config.getNotificationsEnabled(),
     discord: config.getDiscordEnabled(),
+    listenbrainz: listenbrainz.state(),
     lastfm: {
       available: lastfm.isConfigured(),
       customEndpoint: lastfm.isCustomEndpoint(),
@@ -205,11 +212,13 @@ function isSettingsAction(
     return false;
   const data = action as Record<string, unknown>;
   const keys =
-    data.type === "startPage"
-      ? ["type", "value", "serviceId"]
-      : data.type === "lastfmConnect" || data.type === "lastfmDisconnect"
-        ? ["type"]
-        : ["type", "value"];
+    data.type === "listenbrainzConnect"
+      ? ["type", "server", "token"]
+      : data.type === "startPage"
+        ? ["type", "value", "serviceId"]
+        : data.type === "lastfmConnect" || data.type === "lastfmDisconnect" || data.type === "listenbrainzDisconnect"
+          ? ["type"]
+          : ["type", "value"];
   if (
     Object.keys(data).length !== keys.length ||
     !keys.every((key) => Object.hasOwn(data, key))
@@ -235,6 +244,13 @@ function isSettingsAction(
     case "notifications":
     case "discord":
       return typeof data.value === "boolean";
+    case "listenbrainzConnect":
+      return !state.listenbrainz.busy && !state.listenbrainz.connected &&
+        listenbrainz.validConnection(data.server, data.token);
+    case "listenbrainzDisconnect":
+      return state.listenbrainz.connected || state.listenbrainz.busy;
+    case "listenbrainzEnabled":
+      return !!state.listenbrainz.username && typeof data.value === "boolean";
     case "lastfmEnabled":
       return (
         state.lastfm.available &&
@@ -288,6 +304,15 @@ export function applySettingsAction(action: unknown): SettingsState {
     case "discord":
       config.setDiscordEnabled(action.value);
       (action.value ? enableDiscord : disableDiscord)();
+      break;
+    case "listenbrainzConnect":
+      listenbrainz.connect(action.server, action.token);
+      break;
+    case "listenbrainzDisconnect":
+      listenbrainz.disconnect();
+      break;
+    case "listenbrainzEnabled":
+      listenbrainz.setEnabled(action.value);
       break;
     case "lastfmEnabled":
       config.setLastfmEnabled(action.value);

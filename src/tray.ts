@@ -340,7 +340,7 @@ function buildToggleSubmenu(
   label: string,
   iconKey: MenuIconKey,
   enabled: boolean,
-  type: "notifications" | "closeToTray" | "discord" | "lastfmEnabled",
+  type: "notifications" | "closeToTray" | "discord" | "lastfmEnabled" | "listenbrainzEnabled",
   ctx: SubmenuContext,
   extraItems: Electron.MenuItemConstructorOptions[] = [],
 ): Electron.MenuItemConstructorOptions {
@@ -703,6 +703,7 @@ function buildContextMenu(tray: Tray): Menu {
     }
   }
 
+  const lb = getSettingsState().listenbrainz;
   const menuItems: Electron.MenuItemConstructorOptions[] = [
     ...showWindowItems,
     ...buildNowPlayingMenuItems(strings, isLinux),
@@ -717,6 +718,10 @@ function buildContextMenu(tray: Tray): Menu {
     buildNotificationsSubmenu(ctx),
     buildDiscordSubmenu(ctx),
     ...(isLastfmConfigured() ? [buildLastfmSubmenu(ctx)] : []),
+    ...(lb.username ? [buildToggleSubmenu(
+      strings.listenbrainz, "record-vinyl", lb.enabled, "listenbrainzEnabled", ctx,
+      [{ label: strings.lastfmDisconnect, click: () => { applySettingsAction({ type: "listenbrainzDisconnect" }); } }],
+    )] : []),
     buildStyleSubmenu(ctx),
     buildZoomSubmenu(ctx),
     ...buildUpdateMenuItems(),

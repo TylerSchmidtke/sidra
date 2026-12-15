@@ -1,6 +1,12 @@
-# Privacy Policy - Last.fm scrobbling
+# Privacy Policy - Scrobbling
 
-This policy covers Sidra's scrobbling feature, including its optional custom endpoint.
+Last.fm and ListenBrainz are separate, opt-in integrations. You can use either or both.
+
+## ListenBrainz and compatible servers
+
+Connecting sends your token to the HTTPS server you choose for validation. After validation Sidra sends now-playing updates and individual listens with the token, artist, track, album and duration when available, Sidra's name and version, and the playback start time for completed listens. The server may publish this information. For example, Rocksky can write listens to your AT Protocol repository.
+
+Sidra encrypts the token, server URL and account name together using Electron safeStorage. The enabled preference and up to 50 pending plays (metadata and timestamps, not credentials) are stored in plain text in `config.json`. A new play or successful now-playing update triggers another attempt after a temporary failure. Off stops submissions but keeps the account and queue. Disconnect removes both locally; revoke the key or remove published listens at the server. Its own privacy policy applies.
 
 ## What the feature does
 
@@ -22,7 +28,7 @@ A now-playing update goes out when a track starts or resumes, and a scrobble onc
 
 When selected, a custom endpoint receives the same listening fields instead of Last.fm. Sidra sends dummy authentication values, never your saved Last.fm session, username or Sidra's real application credentials. HTTP endpoints receive data without encryption. Sidra does not follow redirects.
 
-Your endpoint can forward plays to other services, according to its configuration and privacy practices. Sidra sends to one destination per launch. A successful response confirms receipt at the endpoint, not delivery to its downstream services.
+Your endpoint can forward plays to other services, according to its configuration and privacy practices. Sidra uses one Last.fm-compatible destination per launch. A successful response confirms receipt at the endpoint, not delivery to its downstream services.
 
 ## What is stored on your machine
 
@@ -42,7 +48,7 @@ Last.fm session keys never expire and the Last.fm API has no call to revoke one,
 
 ## What Sidra does not collect
 
-Sidra has no server, no analytics, and no telemetry. Listening data goes to Last.fm or your selected custom endpoint. Sidra's developers do not receive it.
+Sidra has no server, no analytics, and no telemetry. Listening data goes to the services you enable. Sidra's developers do not receive it.
 
 ## Last.fm's privacy policy
 

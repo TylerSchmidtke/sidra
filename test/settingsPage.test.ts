@@ -30,6 +30,7 @@ function fixture(): SettingsState {
   return {
     musicService: 'music', startPage: 'new', theme: 'apple-music', zoomFactor: 1,
     closeToTray: false, notifications: true, discord: false,
+    listenbrainz: { connected: false, enabled: false, busy: false, failed: false, failureStage: '', server: 'https://api.listenbrainz.org', username: '' },
     lastfm: { available: true, customEndpoint: false, connected: false, enabled: false, username: '' },
     options: {
       musicService: [{ value: 'music', label: 'Apple Music' }, { value: 'classical', label: 'Apple Music Classical' }],
@@ -85,6 +86,23 @@ async function settle(): Promise<void> {
 }
 
 describe('settings page', () => {
+  it('sends a token only to connect, clears the field, and renders the returned account', async () => {
+    const state = fixture();
+    const h = harness(state);
+    await settle();
+    expect(h.element('listenbrainzServer').value).toBe('https://api.listenbrainz.org');
+    h.element('listenbrainzServer').value = 'https://example.org';
+    h.element('listenbrainzToken').value = 'private-token';
+    h.element('listenbrainzConnect').fire('click');
+    expect(h.element('listenbrainzToken').value).toBe('');
+    await settle();
+    expect(h.apply).toHaveBeenCalledWith({ type: 'listenbrainzConnect', server: 'https://example.org', token: 'private-token' });
+    h.push({ ...state, listenbrainz: { ...state.listenbrainz, connected: true, enabled: true, username: 'listener', server: 'https://example.org' } });
+    expect(h.element('listenbrainzFields').hidden).toBe(true);
+    expect(h.element('listenbrainzStatus').textContent).toBe('listener — https://example.org');
+    expect(h.element('listenbrainzEnabled').checked).toBe(true);
+  });
+
   it('shows the custom toggle without account or browser authentication controls', async () => {
     const state = fixture();
     state.lastfm.customEndpoint = true;

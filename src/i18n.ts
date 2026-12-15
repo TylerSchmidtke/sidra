@@ -234,6 +234,13 @@ export interface TrayStrings {
   settings: string;
   integrations: string;
   settingsError: string;
+  listenbrainz: string;
+  listenbrainzConnect: string;
+  listenbrainzFailed: string;
+  listenbrainzNotice: string;
+  serverUrl: string;
+  userToken: string;
+  loading: string;
   lastfm: string;
   customScrobbler: string;
   lastfmConnected: string;
@@ -279,6 +286,14 @@ export interface TrayStrings {
   documentation: string;
 }
 
+export const LISTENBRAINZ_NOTICE_TEXT: Record<string, string> = trayData.LISTENBRAINZ_NOTICE_TEXT;
+export const SERVER_URL_TEXT: Record<string, string> = trayData.SERVER_URL_TEXT;
+export const USER_TOKEN_TEXT: Record<string, string> = trayData.USER_TOKEN_TEXT;
+
+function listenBrainzLabel(labels: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(Object.entries(labels).map(([lang, label]) => [lang, label.replace('Last.fm', 'ListenBrainz')]));
+}
+
 // Map each TrayStrings field to its translation record. The keyed Record makes
 // a missing field a compile error. Brand names and zoom steps use English-only
 // records because getLocalizedString() uses English as its final fallback.
@@ -286,6 +301,13 @@ const TRAY_TEXT: Record<keyof TrayStrings, Record<string, string>> = {
   settings: SETTINGS_TEXT,
   integrations: INTEGRATIONS_TEXT,
   settingsError: SETTINGS_ERROR_TEXT,
+  listenbrainz: { en: 'ListenBrainz' },
+  listenbrainzConnect: listenBrainzLabel(LASTFM_CONNECT_TEXT),
+  listenbrainzFailed: listenBrainzLabel(LASTFM_CONNECT_FAILED_TEXT),
+  listenbrainzNotice: LISTENBRAINZ_NOTICE_TEXT,
+  serverUrl: SERVER_URL_TEXT,
+  userToken: USER_TOKEN_TEXT,
+  loading: LOADING_TEXT,
   lastfm: { en: 'Last.fm' },
   customScrobbler: CUSTOM_SCROBBLER_TEXT,
   lastfmConnected: LASTFM_CONNECTED_TEXT,

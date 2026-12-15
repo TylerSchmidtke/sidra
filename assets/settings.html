@@ -33,6 +33,21 @@
           <label class="row toggle" for="closeToTray"><span data-label="closeToTray"></span><input id="closeToTray" type="checkbox"></label>
           <label class="row toggle" for="notifications"><span data-label="notifications"></span><input id="notifications" type="checkbox"></label>
           <label class="row toggle" for="discord"><span data-label="discord"></span><input id="discord" type="checkbox"></label>
+          <div id="listenbrainz">
+            <label class="row toggle" for="listenbrainzEnabled"><span data-label="listenbrainz"></span><input id="listenbrainzEnabled" type="checkbox" disabled></label>
+            <div class="lastfm-details">
+              <p id="listenbrainzStatus" role="status"></p>
+              <div id="listenbrainzFields">
+                <label for="listenbrainzServer" data-label="serverUrl"></label>
+                <input id="listenbrainzServer" type="url" dir="ltr" maxlength="2048" autocomplete="off" spellcheck="false">
+                <label for="listenbrainzToken" data-label="userToken"></label>
+                <input id="listenbrainzToken" type="password" dir="ltr" maxlength="4096" autocomplete="off">
+                <p data-label="listenbrainzNotice"></p>
+                <button id="listenbrainzConnect" type="button" data-label="listenbrainzConnect"></button>
+              </div>
+              <button id="listenbrainzDisconnect" type="button" data-label="lastfmDisconnect" hidden></button>
+            </div>
+          </div>
           <div id="lastfm" hidden>
             <label class="row toggle" for="lastfmEnabled"><span data-label="lastfm"></span><input id="lastfmEnabled" type="checkbox"></label>
             <div class="lastfm-details">

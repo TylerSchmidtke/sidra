@@ -79,6 +79,12 @@ vi.mock("electron", () => ({
   },
   Notification: Object.assign(vi.fn(), { removeGroup: vi.fn() }),
   dialog: { showMessageBox: vi.fn() },
+  safeStorage: {
+    isAsyncEncryptionAvailable: vi.fn(async () => true),
+    getSelectedStorageBackend: vi.fn(() => 'gnome_libsecret'),
+    encryptStringAsync: vi.fn(async (plain: string) => Buffer.from(plain)),
+    decryptStringAsync: vi.fn(async (data: Buffer) => ({ result: data.toString(), shouldReEncrypt: false })),
+  },
   net: { fetch: vi.fn() },
   contextBridge: { exposeInMainWorld: vi.fn() },
   ipcRenderer: { send: vi.fn() },

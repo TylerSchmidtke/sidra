@@ -35,6 +35,14 @@ beforeEach(() => {
 afterEach(() => dispose());
 
 describe('settings actions', () => {
+  it('rejects malformed ListenBrainz actions and unauthenticated toggles', () => {
+    const connect = { type: 'listenbrainzConnect', server: 'https://example.org', token: 'token' };
+    for (const action of [
+      { ...connect, token: '' }, { ...connect, server: 'http://example.org' },
+      { ...connect, value: true }, { type: 'listenbrainzEnabled', value: true },
+    ]) expect(() => applySettingsAction(action)).toThrow('Invalid settings action');
+  });
+
   it('exposes custom mode without the official identity or authentication actions', () => {
     config.setLastfmSession('private-session', 'listener');
     vi.mocked(lastfm.isCustomEndpoint).mockReturnValue(true);

@@ -1,3 +1,18 @@
+## ListenBrainz and compatible servers
+
+In **Settings → Integrations → ListenBrainz**, enter a server URL and the token issued by that server, then choose **Connect**. Sidra checks the token and enables scrobbling on success. No Last.fm account or intermediary application is required.
+
+| Service | Server URL | User token |
+| --- | --- | --- |
+| ListenBrainz | `https://api.listenbrainz.org` (default) | [ListenBrainz profile](https://listenbrainz.org/profile/) |
+| Rocksky | `https://audioscrobbler.rocksky.app` | API key from [API Applications](https://rocksky.app/apikeys), not the shared secret |
+
+Use the base URL, without `/1`. Other HTTPS servers must support authenticated `GET /1/validate-token` with a username and `POST /1/submit-listens` for `playing_now` and `single`. Redirects are refused. Check the server before entering a token. Listening activity may be public.
+
+The playback thresholds and radio rules below apply. Use Settings or the tray to turn submissions off without losing the account. **Disconnect** clears the saved credentials and queued plays. Disconnect before changing servers. Last.fm and ListenBrainz work independently; avoid sending the same plays through a mirror as well.
+
+If connection fails, check the URL, token and system keyring. Sidra needs secure credential storage and will not use Linux's plain-text fallback. A server can accept a request but later skip an unmatched or duplicate recording. See [scrobbling privacy](../docs/LASTFM-PRIVACY.md).
+
 ## Last.fm scrobbling
 
 Nothing is sent to Last.fm until you connect an account. In Settings, choose **Connect to Last.fm…**, then approve Sidra in your browser. Settings and the tray show your username after approval. Sidra also sends a notification if notifications are on.
@@ -40,4 +55,4 @@ HTTP and HTTPS are supported. HTTP sends listening data without encryption. URLs
 
 The usual playback thresholds, radio handling and queue limit still apply. A destination change discards held plays on the next launch, so they cannot reach another destination. **Off** keeps held plays and any saved Last.fm account. Remove `apiUrl` or set it to `null`, then restart, to return to Last.fm. The shared `enabled` setting still applies.
 
-Only one destination is active per launch. This option does not add native ListenBrainz support or configure multi-scrobbler's downstream clients. A successful request confirms endpoint receipt, not downstream delivery.
+Only one Last.fm-compatible destination is active per launch. This option is independent of ListenBrainz and does not configure multi-scrobbler's downstream clients. A successful request confirms endpoint receipt, not downstream delivery.
